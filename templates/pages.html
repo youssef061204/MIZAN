@@ -1,0 +1,4 @@
+{% load ui %}{% if page_obj.paginator.num_pages > 1 %}<nav class="pagination" aria-label="{% t 'Pages' 'الصفحات' %}">
+{% if page_obj.has_previous %}<a class="button" href="?page={{ page_obj.previous_page_number }}{% if params == 'overview' %}&amp;tab={{ tab }}{% endif %}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if v %}&amp;v={{ v.number }}{% endif %}">{% t "Previous" "السابق" %}</a>{% endif %}
+<bdi>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</bdi>
+{% if page_obj.has_next %}<a class="button" href="?page={{ page_obj.next_page_number }}{% if params == 'overview' %}&amp;tab={{ tab }}{% endif %}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if v %}&amp;v={{ v.number }}{% endif %}">{% t "Next" "التالي" %}</a>{% endif %}</nav>{% endif %}

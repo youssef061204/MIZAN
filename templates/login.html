@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% load ui %}{% block content %}
+<section class="login panel">
+<p class="eyebrow">{% t "SUPPLIER RECONCILIATION" "مطابقة مستحقات الموردين" %}</p>
+<h1>{% t "Sign in to Mizan" "تسجيل الدخول إلى ميزان" %}</h1>
+{% if error %}<p class="notice error" role="alert">{% if limited %}{% t "Too many attempts. Try again in 15 minutes." "محاولات كثيرة. أعد المحاولة بعد ١٥ دقيقة." %}{% else %}{% t "Sign-in failed. Check your credentials." "تعذر تسجيل الدخول. تحقق من بياناتك." %}{% endif %}</p>{% endif %}
+<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+<label>{% t "Username" "اسم المستخدم" %}<input name="username" required autocomplete="username" maxlength="150" dir="auto"></label>
+<label>{% t "Password" "كلمة المرور" %}<input name="password" type="password" required autocomplete="current-password"></label>
+<button class="primary">{% t "Sign in" "دخول" %}</button></form>
+{% if demo_enabled %}<div class="notice"><strong>{% t "Local demo" "التجربة المحلية" %}</strong><p><bdi>demo-preparer</bdi> / <bdi>demo-reviewer</bdi><br><bdi>Mizan-local-demo-2026!</bdi></p></div>{% endif %}
+</section>{% endblock %}

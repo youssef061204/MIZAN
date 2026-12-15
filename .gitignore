@@ -1,0 +1,12 @@
+.venv/
+.env*
+.mizan-dev-key
+__pycache__/
+*.py[cod]
+*.sqlite3*
+staticfiles/
+.collected/
+.local/
+*.log
+node_modules/
+.playwright/

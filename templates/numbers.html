@@ -1,0 +1,9 @@
+{% load ui %}<dl class="numbers">
+<div><dt>{% t "Purchases" "المشتريات" %}</dt><dd><bdi>{{ s.purchases|sar }}</bdi></dd></div><div><dt>{% t "Returns" "المرتجعات" %}</dt><dd><bdi>{{ s.returns|sar }}</bdi></dd></div>
+<div><dt>{% t "Qualifying spend" "الإنفاق المحقق للهدف" %}</dt><dd><bdi>{{ s.qualifying|sar }}</bdi></dd></div><div><dt>{% t "Reward base" "أساس الخصم" %}</dt><dd><bdi>{{ s.base|sar }}</bdi></dd></div>
+<div><dt>{% t "Calculated rebate" "الخصم المحتسب" %}</dt><dd><bdi>{{ s.earned|sar }}</bdi></dd></div><div><dt>{% t "Posted credits" "الإشعارات الدائنة" %}</dt><dd><bdi>{{ s.credits|sar }}</bdi></dd></div>
+<div><dt>{% t "Embedded discounts" "الخصومات المدمجة" %}</dt><dd><bdi>{{ s.embedded|sar }}</bdi></dd></div><div><dt>{% t "Calculated balance" "الرصيد المحتسب" %}</dt><dd><bdi>{{ s.gap|sar }}</bdi></dd></div>
+<div><dt>{% t "Net control basis" "الأساس الرقابي الصافي" %}</dt><dd><bdi>{{ s.net|sar }}</bdi></dd></div>
+{% if s.unknown %}<div><dt>{% t "Unclassified amounts" "مبالغ غير مصنفة" %}</dt><dd><bdi>{{ s.unknown|sar }}</bdi></dd></div>{% endif %}
+{% if s.excess %}<div><dt>{% t "Benefits above entitlement" "خصومات تتجاوز الاستحقاق" %}</dt><dd><bdi>{{ s.excess|sar }}</bdi></dd></div>{% endif %}
+</dl>

@@ -1,0 +1,9 @@
+{% load ui static %}<!doctype html><html lang="{% t 'en' 'ar' %}" dir="{% t 'ltr' 'rtl' %}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% t "Supplier reconciliation request" "طلب مطابقة للمورد" %}</title><link rel="stylesheet" href="{% static 'app.css' %}"><script defer src="{% static 'app.js' %}"></script></head>
+<body class="packet"><main class="pad"><div class="inline no-print"><a class="button" href="{% url 'detail' d.pk %}">{% icon 'back' %} {% t "Back" "رجوع" %}</a><button class="primary" data-print>{% icon 'print' %} {% t "Print / save PDF" "طباعة / حفظ PDF" %}</button></div>
+<p class="eyebrow">{{ request.org.name }}{% if request.org.demo %} · {% t "Synthetic demo" "بيانات تجريبية افتراضية" %}{% endif %}</p>
+<h1>{% t "Supplier reconciliation request" "طلب مطابقة للمورد" %}</h1><p class="notice">{% t "For reconciliation only. No tax invoice or credit note is issued by this request." "للمطابقة فقط. لا يُعدّ هذا الطلب فاتورة ضريبية أو إشعاراً دائناً." %}</p>
+<p><strong>{{ d.name }}</strong> · <bdi>{{ d.ref }} / V{{ v.number }}</bdi><br><bdi>{{ d.terms.start }} – {{ d.terms.end }}</bdi> · {% t "Cutoff" "تاريخ القطع" %} <bdi>{{ v.cutoff|date:"Y-m-d" }}</bdi></p>
+<p>{{ d.clause }} · {% label d.terms.mode %}</p><ul>{% for band in s.bands %}<li><bdi>{{ band.threshold|sar }} SAR · {{ band.rate|pct }}</bdi></li>{% endfor %}</ul>
+<p>{% t "Please confirm the calculated balance or identify any credit, discount or return missing from the schedule." "يرجى تأكيد الرصيد المحتسب أو توضيح أي إشعار دائن أو خصم أو مرتجع غير مدرج في الكشف." %}</p>
+<p class="muted">{% t "Amounts in SAR excluding VAT at the assessment cutoff" "المبالغ بالريال دون الضريبة في تاريخ قطع التقييم" %}</p>
+{% include 'numbers.html' %}{% include 'lines.html' with rows=v.lines %}</main></body></html>

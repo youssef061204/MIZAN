@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% load ui %}{% block content %}
+<a class="back-link" href="{% url 'detail' d.pk %}">{% icon 'back' %} {{ d.name }}</a>
+<h1>{% t "Import a full-period extract" "استيراد كشف الفترة الكامل" %}</h1>
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="panel pad stack">{% csrf_token %}<input type="hidden" name="revision" value="{{ d.revision }}">
+<p>{% t "Include purchases, returns and previously posted benefits through the cutoff date. Use control figures from your independently reconciled schedule." "أدرج المشتريات والمرتجعات والخصومات المسجلة حتى تاريخ القطع. استخدم إجماليات من كشف رقابي مطابق بصورة مستقلة." %}</p>
+<div class="inline"><a class="button" href="{% url 'template' %}">{% icon 'download' %} {% t "CSV template" "قالب CSV" %}</a><a href="{% url 'guide' %}">{% t "Import guide" "دليل الاستيراد" %}</a></div>
+<label>{% t "CSV or XLSX · up to 5 MiB and 10,000 rows" "ملف CSV أو XLSX حتى ٥ ميبيبايت و١٠٬٠٠٠ صف" %}<input name="file" type="file" required accept=".csv,.xlsx"></label>
+<div class="form-grid three">
+<label>{% t "Cutoff date" "تاريخ القطع" %}<input name="cutoff" type="date" value="{{ cutoff }}" max="{{ today|date:'Y-m-d' }}" required></label>
+<label>{% t "Control net (SAR ex VAT)" "الصافي الرقابي (ريال دون الضريبة)" %}<input name="control" value="{{ input.control }}" inputmode="decimal" required></label>
+<label>{% t "Control row count" "عدد الصفوف الرقابي" %}<input name="count" value="{{ input.count }}" inputmode="numeric" required></label>
+</div><div><button class="primary">{% icon 'upload' %} {% t "Preview import" "معاينة الاستيراد" %}</button></div></form>
+{% if preview %}
+<section class="panel pad"><h2>{% t "Preview" "المعاينة" %}</h2>
+{% include 'numbers.html' %}
+{% if d.active %}<p>{% t "Documents added / removed" "المستندات المضافة / المحذوفة" %} <bdi>{{ added }} / {{ removed }}</bdi> · {% t "Existing lines changed" "السطور الحالية المعدلة" %} {{ changed }}. {% t "Saving resets any existing approval." "الحفظ يلغي الاعتماد السابق." %}</p>{% endif %}
+{% if s.holds %}<p class="notice error">{% for hold in s.holds %}<span class="pill hold">{% label hold %}</span> {% endfor %}</p>{% endif %}
+{% if s.rows > 12 %}<p class="muted">{% t "First 12 source rows shown. Full schedule is available after saving." "تظهر أول ١٢ حركة من المصدر. يتوفر الكشف الكامل بعد الحفظ." %}</p>{% endif %}{% include 'lines.html' with rows=lines %}
+<form class="stack" method="post" action="{% url 'confirm' d.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ d.revision }}"><input type="hidden" name="preview" value="{{ preview.pk }}"><input type="hidden" name="token" value="{{ token }}">
+{% if d.active %}<label>{% t "Reason for refresh" "سبب التحديث" %}<input name="note" maxlength="300" required></label>{% endif %}
+<div><button class="primary">{% t "Save assessment" "حفظ التقييم" %}</button></div></form></section>
+{% endif %}{% endblock %}

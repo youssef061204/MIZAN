@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% load ui %}{% block content %}
+<a class="back-link" href="{% url 'home' %}">{% icon 'back' %} {% t "Agreements" "الاتفاقيات" %}</a>
+<div class="heading"><div><p class="eyebrow"><bdi>{{ d.ref }} / {{ d.supplier }}</bdi></p><h1>{{ d.name }}</h1><p><span class="pill {{ d.status }}">{% label d.status %}</span> <bdi>{{ d.terms.start }} – {{ d.terms.end }}</bdi></p></div>
+<div class="inline">{% if can_import and not archived %}<a class="primary" href="{% url 'upload' d.pk %}">{% icon 'upload' %} {% t "Import extract" "استيراد كشف" %}</a>{% endif %}
+{% if verified %}<a class="button" href="{% url 'evidence' d.pk %}">{% icon 'download' %} {% t "Internal evidence" "الأدلة الداخلية" %}</a>{% endif %}
+{% if can_packet and verified %}<a class="button" href="{% url 'packet' d.pk %}">{% icon 'print' %} {% t "Supplier packet" "طلب مطابقة للمورد" %}</a>{% endif %}</div></div>
+{% if not verified %}<p class="notice error" role="alert">{% t "Evidence integrity check failed. Contact your administrator." "تعذر التحقق من سلامة الأدلة. تواصل مع المسؤول." %}</p>{% endif %}
+{% if archived %}<p class="notice">{% t "Historical assessment" "تقييم سابق" %} · {{ v.number }} <a href="{% url 'detail' d.pk %}">{% t "Current assessment" "التقييم الحالي" %}</a></p>{% endif %}
+{% if v %}<section class="panel pad"><h2>{% t "Reconciliation" "المطابقة" %} · <bdi>V{{ v.number }}</bdi></h2>
+<p class="muted">{% t "SAR excluding VAT · cutoff" "ريال دون الضريبة · تاريخ القطع" %} <bdi>{{ v.cutoff|date:"Y-m-d" }}</bdi></p>
+{% include 'numbers.html' %}
+{% if s.next_distance and not archived and 'open' in d.holds %}<p>{% t "Additional qualifying spend to reach the next tier (SAR)" "الإنفاق المؤهل الإضافي للوصول إلى الشريحة التالية (ريال)" %} <bdi>{{ s.next_distance|sar }}</bdi></p>{% endif %}
+{% if not archived and d.sent_on %}<p><strong>{% t "Verified settlements" "التسويات الموثقة" %}</strong> <bdi>{{ d.received|sar }}</bdi> · <strong>{% t "Unsettled balance" "الرصيد غير المسوّى" %}</strong> <bdi>{{ d.balance|sar }}</bdi></p>{% endif %}
+<p>{% t "Control net / imported net" "الصافي الرقابي / الصافي المستورد" %} <bdi>{{ v.control|sar }} / {{ s.net|sar }}</bdi><br>{% t "Control rows / imported rows" "الصفوف الرقابية / المستوردة" %} <bdi>{{ v.count }} / {{ s.rows }}</bdi></p>
+{% if not archived and d.holds and not d.sent_on %}<div class="notice">{% for hold in d.holds %}<span class="pill hold">{% label hold %}</span> {% endfor %}</div>{% endif %}
+<details><summary>{% t "Rate breakdown" "تفاصيل النسب" %}</summary><div class="scroll"><table><thead><tr><th>{% t "Threshold (SAR)" "الحد (ريال)" %}</th><th>{% t "Rate" "النسبة" %}</th><th>{% t "Spend at rate" "الإنفاق المطبق" %}</th></tr></thead><tbody>{% for band in s.bands %}<tr><td><bdi>{{ band.threshold|sar }}</bdi></td><td><bdi>{{ band.rate|pct }}</bdi></td><td><bdi>{{ band.base|sar }}</bdi></td></tr>{% endfor %}</tbody></table></div></details>
+</section>{% else %}<div class="notice">{% t "Import the purchase and settlement extract to start reconciliation." "استورد كشف المشتريات والتسويات لبدء المطابقة." %}</div>{% endif %}
+{% if actions and not archived and verified %}<section class="panel pad"><h2>{% t "Available actions" "الإجراءات المتاحة" %}</h2>
+{% for action in actions %}<details {% if actions|length == 1 %}open{% endif %}><summary>{% label action %}</summary>{% include 'action.html' %}</details>{% endfor %}
+</section>{% endif %}
+{% if receipts and not archived %}<section class="panel pad"><h2>{% t "Settlement proof" "إثبات التسوية" %}</h2><div class="scroll"><table><thead><tr><th>{% t "Reference" "المرجع" %}</th><th>{% t "Method" "الطريقة" %}</th><th>{% t "Date" "التاريخ" %}</th><th>{% t "Amount" "المبلغ" %}</th><th>{% t "Proof reference" "مرجع الإثبات" %}</th></tr></thead><tbody>{% for r in receipts %}<tr><td><bdi>{{ r.ref }}</bdi></td><td>{% label r.method %}</td><td><bdi>{{ r.date|date:"Y-m-d" }}</bdi></td><td><bdi>{{ r.amount|sar }}</bdi>{% if r.reversed %} <span class="pill hold">{% label 'reverse' %}</span>{% endif %}</td><td>{{ r.proof }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% if v %}<section class="panel pad"><h2>{% t "Source schedule" "كشف المستندات المصدرية" %}</h2>
+<form method="get" class="search"><input type="hidden" name="v" value="{{ v.number }}"><label class="sr" for="line-search">{% t "Search documents" "بحث المستندات" %}</label><input id="line-search" name="q" value="{{ q }}" placeholder="{% t 'Document or SKU' 'المستند أو الصنف' %}"><button aria-label="{% t 'Search' 'بحث' %}">{% icon 'search' %}</button></form>
+{% include 'lines.html' %}{% include 'pages.html' with page_obj=rows %}</section>{% endif %}
+<section class="panel pad"><h2>{% t "Agreement terms" "شروط الاتفاقية" %}</h2><p>{{ d.clause }}</p>{% if d.conditions %}<p>{% t "Prerequisites" "الشروط المسبقة" %} · {{ d.conditions }}</p>{% endif %}<p>{% label d.terms.mode %} · {% t "Deadline" "الموعد النهائي" %} <bdi>{{ d.terms.deadline }}</bdi></p>
+{% if d.terms.excluded %}<p>{% t "Excluded SKUs" "الأصناف المستبعدة" %} · <bdi>{{ d.terms.excluded|join:", " }}</bdi></p>{% endif %}{% if d.terms.target_only %}<p>{% t "Target-only SKUs" "أصناف الهدف فقط" %} · <bdi>{{ d.terms.target_only|join:", " }}</bdi></p>{% endif %}
+<ul>{% for tier in d.terms.tiers %}<li><bdi>{{ tier.threshold|sar }} SAR · {{ tier.rate|pct }}</bdi></li>{% endfor %}</ul></section>
+<section class="panel pad"><h2>{% t "Versions and activity" "الإصدارات والنشاط" %}</h2>
+{% for a in versions %}<a href="?v={{ a.number }}" class="button"><bdi>V{{ a.number }} · {{ a.cutoff|date:"Y-m-d" }}</bdi></a> {% endfor %}
+<ul class="history">{% for e in events %}<li><strong>{% label e.action %}</strong> · <bdi>{{ e.actor.username }} · {{ e.when|date:"Y-m-d H:i" }}</bdi>{% if e.data.note %}<p>{{ e.data.note }}</p>{% endif %}</li>{% endfor %}</ul></section>
+{% endblock %}

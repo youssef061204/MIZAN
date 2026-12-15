@@ -1,0 +1,30 @@
+{% load static ui %}<!doctype html>
+<html lang="{% t 'en' 'ar' %}" dir="{% t 'ltr' 'rtl' %}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}MIZAN | ميزان{% endblock %}</title><link rel="stylesheet" href="{% static 'app.css' %}"><script defer src="{% static 'app.js' %}"></script></head>
+<body>
+<a class="skip" href="#main">{% t "Skip to content" "انتقل إلى المحتوى" %}</a>
+{% if request.org %}
+<div class="shell">
+<aside class="sidebar">
+<a href="{% url 'home' %}" class="brand"><span class="mark" aria-hidden="true">م</span><span><strong>ميزان</strong><small>M I Z A N</small></span></a>
+<p class="nav-label">{% t "WORKSPACE" "مساحة العمل" %}</p>
+<nav aria-label="{% t 'Workspace' 'مساحة العمل' %}">
+<a href="{% url 'home' %}" {% if page == 'home' %}aria-current="page"{% endif %}>{% icon 'grid' %} {% t "Overview" "نظرة عامة" %}</a>
+<a href="{% url 'activity' %}" {% if page == 'activity' %}aria-current="page"{% endif %}>{% icon 'time' %} {% t "Activity log" "سجل النشاط" %}</a>
+<a href="{% url 'guide' %}" {% if page == 'guide' %}aria-current="page"{% endif %}>{% icon 'book' %} {% t "Import guide" "دليل الاستيراد" %}</a>
+</nav>
+<div class="sidebar-foot"><strong>{{ request.org.name }}</strong><small>{% label request.role %} · <bdi>{{ request.user.username }}</bdi></small><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="quiet">{% icon 'logout' %} {% t "Sign out" "تسجيل الخروج" %}</button></form></div>
+</aside>
+<div class="workspace">
+{% endif %}
+<header class="topbar">
+{% if request.org %}<span>{% t "Finance workspace" "مساحة العمل المالية" %}</span>{% else %}<span class="brand"><span class="mark">م</span><strong>ميزان <bdi>MIZAN</bdi></strong></span>{% endif %}
+{% if request.org.demo %}<span class="pill demo">{% t "Synthetic demo" "بيانات تجريبية افتراضية" %}</span>{% endif %}
+<form method="post" action="{% url 'language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="quiet" name="lang" value="{% t 'ar' 'en' %}">{% icon 'globe' %} {% t "العربية" "English" %}</button></form>
+</header>
+<main id="main" class="content">
+{% for m in messages %}<div class="notice {{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+{% if request.org %}</div></div>{% endif %}
+</body></html>

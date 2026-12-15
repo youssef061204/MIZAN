@@ -1,0 +1,10 @@
+.git
+.venv
+.local
+.env*
+.mizan-dev-key
+**/__pycache__
+**/*.pyc
+*.sqlite3*
+staticfiles
+node_modules
