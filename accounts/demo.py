@@ -4,15 +4,13 @@ from secrets import token_hex
 from django.conf import settings
 from django.contrib import auth
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 
 from ledger.management.commands.seed_demo import seed
 
-from .models import Member, Organization
-from .views import destination, reserve_attempt
-
-MAX_WORKSPACES = 2000
+from .models import Member
+from .views import destination
 
 
 def context(request):
@@ -27,14 +25,7 @@ def enter(request, user):
 def start(request):
     if not settings.DEMO:
         raise Http404
-    suffix = token_hex(4)
-    # A fresh name each time, so only the per-address limit applies.
-    if (reserve_attempt(request, suffix, by_address=12) is None
-            or Organization.objects.count() >= MAX_WORKSPACES):
-        response = render(request, "login.html", {"error": True, "limited": True}, status=429)
-        response["Retry-After"] = "900"
-        return response
-    enter(request, seed(suffix=f" {suffix}")["preparer"])
+    enter(request, seed(suffix=f" {token_hex(3)}")["preparer"])
     return redirect("home")
 
 

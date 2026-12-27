@@ -1,0 +1,2 @@
+-r ../requirements.txt
+vercel-cache==0.9.1

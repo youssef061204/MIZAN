@@ -2,6 +2,10 @@ import io
 import os
 import runpy
 from datetime import timedelta
+from pathlib import Path
+from shutil import rmtree
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.conf import settings
@@ -15,6 +19,7 @@ from django.utils import timezone
 
 from ledger.models import Deal, Preview
 
+from .demo_store import VisitorDatabases
 from .models import LoginWindow, Member, Organization
 
 User = get_user_model()
@@ -184,11 +189,10 @@ class PublicDemoTests(TestCase):
         theirs = Deal.objects.exclude(org=mine.org).first()
         self.assertEqual(one.get(f"/cases/{theirs.pk}/").status_code, 404)
 
-    def test_passwords_are_off_and_new_workspaces_are_limited(self):
+    def test_passwords_are_off(self):
         self.assertEqual(self.client.post("/login/", {"username": "a", "password": "b"}).status_code, 400)
         self.assertNotContains(self.client.get("/login/"), 'name="password"')
-        codes = [Client().post("/demo/").status_code for _ in range(13)]
-        self.assertEqual(codes, [302] * 12 + [429])
+        self.client.post("/demo/")
         self.assertFalse(User.objects.first().has_usable_password())
 
 
@@ -204,3 +208,46 @@ class NoPublicDemoTests(TestCase):
             with override_settings(DEMO=flag):
                 self.assertEqual(self.client.post("/demo/role/").status_code, 404)
         self.assertIn('name="password"', Client().get("/login/").content.decode())
+
+
+class VisitorDatabaseTests(SimpleTestCase):
+    """Two servers sharing one cache behave like one server."""
+
+    def setUp(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        (folder / "blank").write_bytes(b"")
+        self.shared = {}
+        cache = SimpleNamespace(get=self.shared.get, set=lambda key, value, options: self.shared.__setitem__(key, value))
+        self.servers = []
+        for _ in range(2):
+            connection = SimpleNamespace(settings_dict={}, close=lambda: None)
+
+            def app(environ, start_response, connection=connection):
+                path = Path(connection.settings_dict["NAME"])
+                if environ["REQUEST_METHOD"] == "POST":
+                    path.write_bytes(path.read_bytes() + environ["PATH_INFO"][-1:].encode())
+                start_response("200 OK", [])
+                return [path.read_bytes()]
+
+            self.servers.append(VisitorDatabases(app, connection, folder / "blank", cache))
+            self.addCleanup(rmtree, self.servers[-1].folder)
+
+    def ask(self, server, method, path="/", cookie="", address="1.1.1.1"):
+        out = {}
+        body = self.servers[server](
+            {"REQUEST_METHOD": method, "PATH_INFO": path, "HTTP_COOKIE": cookie, "REMOTE_ADDR": address},
+            lambda status, headers: out.update(status=status, headers=dict(headers)))
+        return b"".join(body), out["headers"].get("Set-Cookie", "").split(";")[0], out["status"]
+
+    def test_changes_follow_the_visitor_between_servers(self):
+        body, cookie, _ = self.ask(0, "POST", "/a")
+        body, cookie, _ = self.ask(1, "POST", "/b", cookie)
+        self.assertEqual(self.ask(0, "GET", "/", cookie)[0], b"ab")
+        self.assertEqual(self.ask(0, "GET")[0], b"")
+        self.assertEqual(self.ask(1, "GET", "/", "mizan_demo=../../etc.1")[0], b"")
+
+    def test_expired_and_limited_demos(self):
+        self.assertEqual(self.ask(0, "GET", "/", f"mizan_demo={'a' * 32}.3")[0], b"")
+        codes = [self.ask(0, "POST", "/demo/")[2][:3] for _ in range(13)]
+        self.assertEqual(codes, ["200"] * 12 + ["429"])
+        self.assertEqual(self.ask(0, "POST", "/demo/", address="2.2.2.2")[2], "200 OK")

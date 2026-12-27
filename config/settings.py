@@ -52,7 +52,11 @@ if PRODUCTION:
         raise ImproperlyConfigured("Specify exact host names without schemes or wildcards")
 elif DEMO:
     DEBUG = False
-    SECRET_KEY, MIZAN_AUDIT_KEY = token_urlsafe(64), token_urlsafe(64)
+    # Every copy of the server must agree on these. They guard only made-up data: passwords are
+    # off, and a session is a random row in a file that only its visitor's cookie names.
+    SECRET_KEY, MIZAN_AUDIT_KEY = (
+        f"public-demo-{use}-{os.environ.get('VERCEL_DEPLOYMENT_ID') or token_urlsafe(32)}" for use in ("web", "audit")
+    )
     ALLOWED_HOSTS = ["127.0.0.1", "localhost", *filter(None, (
         os.environ.get(name) for name in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL")
     ))]
