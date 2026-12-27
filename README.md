@@ -1,5 +1,7 @@
 # MIZAN | ميزان
 
+**[Online demo](https://mizan-demo-umber.vercel.app)**: made-up companies and documents, with a private workspace for each visitor that resets.
+
 MIZAN helps Saudi finance teams reproduce supplier purchase rebates from their own accounting extracts. It traces the calculation back to documents, accounts for returns and previously posted benefits, and records independent approval and settlement evidence.
 
 The application supports retroactive and marginal SAR purchase rebates, Arabic and English CSV/XLSX, Arabic RTL, deadline monitoring, printable supplier reconciliation requests, private JSON evidence and a tamper-evident journal. It uses files exported from the buyer’s accounting system. The signed agreement and the accounting system remain the sources of record.
