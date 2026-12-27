@@ -167,3 +167,40 @@ class ConfigurationTests(SimpleTestCase):
             self.assertTrue(prod["SESSION_COOKIE_SECURE"])
             self.assertTrue(prod["CSRF_COOKIE_SECURE"])
             self.assertTrue(prod["SECURE_SSL_REDIRECT"])
+
+
+@override_settings(DEMO=True)
+class PublicDemoTests(TestCase):
+    def test_visitors_get_separate_workspaces_and_can_play_both_roles(self):
+        one, two = Client(), Client()
+        for visitor in (one, two):
+            self.assertRedirects(visitor.post("/demo/"), "/")
+        self.assertEqual(Organization.objects.filter(demo=True).count(), 2)
+        mine = one.get("/").wsgi_request
+        self.assertEqual(mine.role, "preparer")
+        self.assertRedirects(one.post("/demo/role/", {"next": "/guide/"}), "/guide/")
+        after = one.get("/").wsgi_request
+        self.assertEqual((after.org, after.role), (mine.org, "reviewer"))
+        theirs = Deal.objects.exclude(org=mine.org).first()
+        self.assertEqual(one.get(f"/cases/{theirs.pk}/").status_code, 404)
+
+    def test_passwords_are_off_and_new_workspaces_are_limited(self):
+        self.assertEqual(self.client.post("/login/", {"username": "a", "password": "b"}).status_code, 400)
+        self.assertNotContains(self.client.get("/login/"), 'name="password"')
+        codes = [Client().post("/demo/").status_code for _ in range(13)]
+        self.assertEqual(codes, [302] * 12 + [429])
+        self.assertFalse(User.objects.first().has_usable_password())
+
+
+class NoPublicDemoTests(TestCase):
+    def test_demo_routes_do_not_exist_elsewhere(self):
+        self.assertEqual(self.client.post("/demo/").status_code, 404)
+        self.assertFalse(Organization.objects.exists())
+        org = Organization.objects.create(name="Real")
+        user = User.objects.create_user("real")
+        Member.objects.create(org=org, user=user, role="preparer")
+        self.client.force_login(user)
+        for flag in (False, True):
+            with override_settings(DEMO=flag):
+                self.assertEqual(self.client.post("/demo/role/").status_code, 404)
+        self.assertIn('name="password"', Client().get("/login/").content.decode())

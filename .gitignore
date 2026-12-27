@@ -10,3 +10,5 @@ staticfiles/
 *.log
 node_modules/
 .playwright/
+public/
+.vercel/

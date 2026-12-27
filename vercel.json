@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "mkdir -p public/static && cp -r static/. public/static/",
+  "outputDirectory": "public",
+  "functions": { "api/index.py": { "maxDuration": 30, "excludeFiles": "{tests,docs,.local,public}/**" } },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+}

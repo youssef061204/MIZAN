@@ -1,15 +1,21 @@
-"""Local management commands use SQLite. Production requires explicit configuration."""
+"""Local management commands use SQLite. Production requires explicit configuration.
+
+MIZAN_ENV=demo is the public walkthrough: fictional data, no passwords, and a database
+and keys that live only as long as the server process.
+"""
 import os
 from pathlib import Path
-from secrets import token_urlsafe
+from secrets import token_hex, token_urlsafe
+from tempfile import gettempdir
 
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENV = os.environ.get("MIZAN_ENV", "development")
-if ENV not in {"production", "development"}:
-    raise ImproperlyConfigured("MIZAN_ENV must be development or production")
+if ENV not in {"production", "development", "demo"}:
+    raise ImproperlyConfigured("MIZAN_ENV must be development, demo or production")
 PRODUCTION = ENV == "production"
+DEMO = ENV == "demo"
 
 
 def required(name):
@@ -44,12 +50,24 @@ if PRODUCTION:
     ALLOWED_HOSTS = [h.strip() for h in required("MIZAN_ALLOWED_HOSTS").split(",")]
     if any(not h or "*" in h or h.startswith(".") or "/" in h for h in ALLOWED_HOSTS):
         raise ImproperlyConfigured("Specify exact host names without schemes or wildcards")
+elif DEMO:
+    DEBUG = False
+    SECRET_KEY, MIZAN_AUDIT_KEY = token_urlsafe(64), token_urlsafe(64)
+    ALLOWED_HOSTS = ["127.0.0.1", "localhost", *filter(None, (
+        os.environ.get(name) for name in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL")
+    ))]
 else:
     SECRET_KEY = os.environ.get("MIZAN_SECRET_KEY") or local_secret()
     MIZAN_AUDIT_KEY = os.environ.get("MIZAN_AUDIT_KEY") or SECRET_KEY
     ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]"]
 
-if PRODUCTION or os.environ.get("MIZAN_USE_POSTGRES") == "1":
+if DEMO:
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": Path(gettempdir()) / f"mizan-demo-{token_hex(8)}.sqlite3",
+        "OPTIONS": {"timeout": 15, "transaction_mode": "IMMEDIATE"},
+    }}
+elif PRODUCTION or os.environ.get("MIZAN_USE_POSTGRES") == "1":
     ssl_mode = os.environ.get("POSTGRES_SSLMODE", "require")
     if ssl_mode not in {"require", "verify-ca", "verify-full"} and not (
         ssl_mode == "disable" and required("POSTGRES_HOST") in {"127.0.0.1", "::1", "localhost", "db"}
@@ -108,6 +126,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "accounts.demo.context",
     ]},
 }]
 LANGUAGE_CODE = "ar"
@@ -137,12 +156,13 @@ SESSION_COOKIE_AGE = 8 * 60 * 60
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_HTTPONLY = CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Lax"
-SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = PRODUCTION
+ON_VERCEL = DEMO and os.environ.get("VERCEL") == "1"
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = PRODUCTION or ON_VERCEL
 SECURE_SSL_REDIRECT = PRODUCTION
 SECURE_HSTS_SECONDS = 31536000 if PRODUCTION else 0
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
-TRUST_PROXY = PRODUCTION and os.environ.get("MIZAN_TRUST_PROXY") == "1"
+TRUST_PROXY = ON_VERCEL or (PRODUCTION and os.environ.get("MIZAN_TRUST_PROXY") == "1")
 if TRUST_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
@@ -150,7 +170,7 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024
 DATA_UPLOAD_MAX_NUMBER_FILES = 1
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 140
 FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
-if PRODUCTION:
+if PRODUCTION or DEMO:
     # Django request warnings may contain user-provided path or header fragments.
     LOGGING = {
         "version": 1,

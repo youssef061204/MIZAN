@@ -20,6 +20,7 @@
 <header class="topbar">
 {% if request.org %}<span>{% t "Finance workspace" "مساحة العمل المالية" %}</span>{% else %}<span class="brand"><span class="mark">م</span><strong>ميزان <bdi>MIZAN</bdi></strong></span>{% endif %}
 {% if request.org.demo %}<span class="pill demo">{% t "Synthetic demo" "بيانات تجريبية افتراضية" %}</span>{% endif %}
+{% if public_demo and request.org %}<form method="post" action="{% url 'demo_role' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="quiet">{% if request.role == "preparer" %}{% t "Switch to reviewer" "التبديل إلى المراجع" %}{% else %}{% t "Switch to preparer" "التبديل إلى المُعد" %}{% endif %}</button></form>{% endif %}
 <form method="post" action="{% url 'language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="quiet" name="lang" value="{% t 'ar' 'en' %}">{% icon 'globe' %} {% t "العربية" "English" %}</button></form>
 </header>
 <main id="main" class="content">

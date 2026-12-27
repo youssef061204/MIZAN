@@ -25,7 +25,7 @@ class SecurityHeaders:
 
 
 class Workspace:
-    public = {"/login/", "/health/", "/language/"}
+    public = {"/login/", "/health/", "/language/", "/demo/"}
 
     def __init__(self, get_response):
         self.get_response = get_response

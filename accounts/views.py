@@ -32,13 +32,13 @@ def client_address(request):
 
 
 @transaction.atomic
-def reserve_attempt(request, username):
+def reserve_attempt(request, username, by_address=35):
     """Reserve before hashing a password so concurrent attempts count across workers."""
     now = timezone.now()
     LoginWindow.objects.filter(expires__lte=now).delete()
     windows = []
     for field, value, limit in (
-        ("ip", client_address(request), 35), ("username", username.casefold(), 6),
+        ("ip", client_address(request), by_address), ("username", username.casefold(), 6),
     ):
         key = salted_hmac("mizan.login." + field, value, algorithm="sha256").hexdigest()
         window, _ = LoginWindow.objects.select_for_update().get_or_create(
@@ -58,6 +58,8 @@ def login(request):
     dest = destination(request.POST.get("next", request.GET.get("next", "")))
     error = request.method == "POST"
     limited = False
+    if settings.DEMO and error:
+        return HttpResponseBadRequest()
     if error:
         username = normalize("NFKC", request.POST.get("username", "").strip()[:151])
         password = request.POST.get("password", "")
