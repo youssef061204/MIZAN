@@ -251,3 +251,9 @@ class VisitorDatabaseTests(SimpleTestCase):
         codes = [self.ask(0, "POST", "/demo/")[2][:3] for _ in range(13)]
         self.assertEqual(codes, ["200"] * 12 + ["429"])
         self.assertEqual(self.ask(0, "POST", "/demo/", address="2.2.2.2")[2], "200 OK")
+
+    def test_the_demo_installs_the_same_versions(self):
+        root = settings.BASE_DIR
+        main = set((root / "requirements.txt").read_text().split())
+        extra = set((root / "api" / "requirements.txt").read_text().split()) - main
+        self.assertEqual({line.split("==")[0] for line in extra}, {"vercel-cache"})
